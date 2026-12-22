@@ -1,0 +1,11 @@
+{
+  "name": "NEXUS-MCP: Agentic RAG over Live Data & Memory",
+  "description": "Production-grade multi-hop agentic RAG system querying live Gmail, Notion, and Jira data via real MCP connectors, LangGraph orchestration, structured long-term memory, LangSmith observability, and automated citation verification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
+
+
+
+

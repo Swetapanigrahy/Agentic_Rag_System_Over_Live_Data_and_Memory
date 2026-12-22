@@ -1,0 +1,141 @@
+services:
+  mongo-atlas-local:
+    image: mongodb/mongodb-atlas-local:latest
+    container_name: nexus-mcp-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-nexus}
+      MONGODB_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-nexus_dev_password}
+    volumes:
+      - mongo_atlas_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-mcp-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mcp-gmail:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexus-mcp-gmail
+    restart: unless-stopped
+    command: ["npx", "tsx", "mcp-servers/gmail/index.ts"]
+    ports:
+      - "4101:4101"
+    env_file:
+      - .env
+    environment:
+      MCP_GMAIL_PORT: 4101
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4101/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mcp-notion:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexus-mcp-notion
+    restart: unless-stopped
+    command: ["npx", "tsx", "mcp-servers/notion/index.ts"]
+    ports:
+      - "4102:4102"
+    env_file:
+      - .env
+    environment:
+      MCP_NOTION_PORT: 4102
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4102/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mcp-jira:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexus-mcp-jira
+    restart: unless-stopped
+    command: ["npx", "tsx", "mcp-servers/jira/index.ts"]
+    ports:
+      - "4103:4103"
+    env_file:
+      - .env
+    environment:
+      MCP_JIRA_PORT: 4103
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4103/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexus-mcp-server
+    restart: unless-stopped
+    depends_on:
+      mongo-atlas-local:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mcp-gmail:
+        condition: service_healthy
+      mcp-notion:
+        condition: service_healthy
+      mcp-jira:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://nexus:nexus_dev_password@mongo-atlas-local:27017/nexus_mcp?authSource=admin&directConnection=true}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      MCP_GMAIL_URL: http://mcp-gmail:4101/mcp
+      MCP_NOTION_URL: http://mcp-notion:4102/mcp
+      MCP_JIRA_URL: http://mcp-jira:4103/mcp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  client:
+    image: node:20-alpine
+    container_name: nexus-mcp-client
+    working_dir: /app
+    profiles: ["split-client"]
+    depends_on:
+      - server
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+    command: ["npm", "run", "build"]
+
+volumes:
+  mongo_atlas_data:
+  redis_data:
