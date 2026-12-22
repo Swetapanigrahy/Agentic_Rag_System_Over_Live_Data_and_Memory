@@ -6,7 +6,7 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20Vector%20Search-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-An end-to-end production AI agent that answers complex, multi-hop questions by querying **live Gmail, Notion, and Jira workspaces** via Model Context Protocol (MCP) connectors — backed by structured short-term & long-term MongoDB memory, LangSmith observability, and a workspace-derived evaluation harness.
+An end-to-end production AI agent that answers complex, multi-hop questions by querying **live Gmail, Notion, and Jira workspaces** via Model Context Protocol (MCP) connectors - backed by structured short-term & long-term MongoDB memory, LangSmith observability, and a workspace-derived evaluation harness.
 
 ## Architecture
 
